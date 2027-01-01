@@ -10,11 +10,11 @@ report with history.
 
 ## Coverage
 
-| Suite | What it proves |
-| --- | --- |
-| API (REST Assured) | Auth, catalog, cart and orders: validation, limits, totals, access control and data isolation |
-| UI (Selenium) | Sign-in and its errors, redirect after sign-in, search, filters, sorting, cart, checkout validation |
-| End to end | Search → cart → checkout → confirmation → history, verified against the back end |
+| Suite | Tests | What it proves |
+| --- | --- | --- |
+| API (REST Assured) | 15 | Auth, catalog, cart and orders: validation, limits, totals, access control and data isolation |
+| UI (Selenium) | 12 | Sign-in and its errors, redirect after sign-in, search, filters, sorting, cart, checkout validation |
+| End to end | 1 | Search → cart → checkout → confirmation → history, verified against the back end |
 
 The tests run against **Lumen Market**, a small store in [`demo-app/`](demo-app) that starts in a second,
 so the suite never depends on an external site.
