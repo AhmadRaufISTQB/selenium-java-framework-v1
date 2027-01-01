@@ -1,0 +1,131 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    # Nightly regression on Firefox as well (02:41 UTC).
+    - cron: '41 2 * * *'
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: 'TestNG suite: regression, smoke, api or ui'
+        default: regression
+      browser:
+        description: 'chrome, firefox or edge'
+        default: chrome
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B -ntp test-compile
+
+  api:
+    name: API tests
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: mvn -B -ntp test -Dsuite=api -Dretry.count=1
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: allure-results-api
+          path: target/allure-results
+          retention-days: 7
+
+  ui:
+    name: UI tests (${{ matrix.browser }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: ${{ github.event_name == 'schedule' && fromJSON('["chrome","firefox"]') || fromJSON('["chrome"]') }}
+    env:
+      SUITE: ${{ inputs.suite || 'ui' }}
+      BROWSER: ${{ inputs.browser || matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: mvn -B -ntp test -Dsuite="$SUITE" -Dbrowser="$BROWSER" -Dretry.count=1
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: allure-results-ui-${{ matrix.browser }}
+          path: target/allure-results
+          retention-days: 7
+
+  report:
+    name: Build Allure report
+    if: ${{ !cancelled() }}
+    needs: [api, ui]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: allure-results-*
+          path: results
+      - name: Collect results from every job
+        run: |
+          mkdir -p allure-results
+          find results -type f -exec cp {} allure-results/ \;
+      # Keeps Allure run history between builds, so trends and flaky tests show over time.
+      - uses: actions/cache/restore@v4
+        with:
+          path: allure-history
+          key: allure-history-${{ github.run_id }}
+          restore-keys: allure-history-
+      - run: npx --yes allure@3 generate ./allure-results
+      - uses: actions/cache/save@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: allure-history
+          key: allure-history-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: allure-report
+          retention-days: 14
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: allure-report
+
+  publish:
+    name: Publish report to GitHub Pages
+    if: github.ref == 'refs/heads/main' && !cancelled()
+    needs: report
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

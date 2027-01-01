@@ -1,0 +1,48 @@
+# Selenium Grid with Chrome and Firefox nodes, plus the demo store.
+#   docker compose up -d
+#   mvn test -Dgrid.url=http://localhost:4444 -Dbase.url=http://app:3100 -Dapi.url=http://localhost:3100
+#   mvn test -Dgrid.url=http://localhost:4444 -Dbase.url=http://app:3100 -Dapi.url=http://localhost:3100 -Dbrowser=firefox
+# Grid console: http://localhost:4444
+services:
+  app:
+    image: node:22-alpine
+    working_dir: /app
+    command: node server.js
+    environment:
+      TEST_HOOKS: '1'
+      PORT: '3100'
+    volumes:
+      - ./demo-app:/app:ro
+    ports:
+      - '3100:3100'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:3100/api/health']
+      interval: 5s
+      retries: 10
+
+  selenium-hub:
+    image: selenium/hub:4.27.0
+    ports:
+      - '4442:4442'
+      - '4443:4443'
+      - '4444:4444'
+
+  chrome:
+    image: selenium/node-chrome:4.27.0
+    shm_size: 2gb
+    depends_on: [selenium-hub, app]
+    environment:
+      SE_EVENT_BUS_HOST: selenium-hub
+      SE_EVENT_BUS_PUBLISH_PORT: '4442'
+      SE_EVENT_BUS_SUBSCRIBE_PORT: '4443'
+      SE_NODE_MAX_SESSIONS: '4'
+
+  firefox:
+    image: selenium/node-firefox:4.27.0
+    shm_size: 2gb
+    depends_on: [selenium-hub, app]
+    environment:
+      SE_EVENT_BUS_HOST: selenium-hub
+      SE_EVENT_BUS_PUBLISH_PORT: '4442'
+      SE_EVENT_BUS_SUBSCRIBE_PORT: '4443'
+      SE_NODE_MAX_SESSIONS: '4'

@@ -1,0 +1,23 @@
+name: Set up test environment
+description: Java 21 with the Maven cache, Node 22, and the demo store running on port 3100
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '21'
+        cache: maven
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+    - name: Start the demo store
+      shell: bash
+      run: |
+        TEST_HOOKS=1 nohup node demo-app/server.js > demo-app.log 2>&1 &
+        for i in $(seq 1 30); do
+          curl -sf http://localhost:3100/api/health && exit 0
+          sleep 1
+        done
+        cat demo-app.log
+        exit 1
