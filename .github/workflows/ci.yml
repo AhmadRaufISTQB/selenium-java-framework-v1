@@ -94,13 +94,13 @@ jobs:
           mkdir -p allure-results
           find results -type f -exec cp {} allure-results/ \;
       # Keeps Allure run history between builds, so trends and flaky tests show over time.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         with:
           path: allure-history
           key: allure-history-${{ github.run_id }}
           restore-keys: allure-history-
       - run: npx --yes allure@3 generate ./allure-results
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v6
         if: github.ref == 'refs/heads/main'
         with:
           path: allure-history
