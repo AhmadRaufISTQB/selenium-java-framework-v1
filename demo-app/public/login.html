@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign in · Lumen Market</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body data-page="login">
+    <main class="narrow">
+      <h1>Sign in</h1>
+      <form id="login-form" novalidate>
+        <label
+          >Email <input name="email" type="email" autocomplete="username" data-testid="login-email"
+        /></label>
+        <label
+          >Password
+          <input name="password" type="password" autocomplete="current-password" data-testid="login-password"
+        /></label>
+        <p class="error" role="alert" data-testid="login-error" hidden></p>
+        <button type="submit" data-testid="login-submit">Sign in</button>
+      </form>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>
