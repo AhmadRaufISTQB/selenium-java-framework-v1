@@ -1,0 +1,13 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- API. Tests run in parallel, one browser per thread. -->
+<suite name="API" parallel="methods" thread-count="4" data-provider-thread-count="3">
+  <listeners>
+    <listener class-name="com.ahmadrauf.qa.tests.listeners.RetryTransformer"/>
+    <listener class-name="com.ahmadrauf.qa.tests.listeners.FailureEvidenceListener"/>
+  </listeners>
+  <test name="API">
+    <packages>
+      <package name="com.ahmadrauf.qa.tests.api"/>
+    </packages>
+  </test>
+</suite>
